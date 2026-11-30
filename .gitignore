@@ -4,3 +4,7 @@ __pycache__/
 .ruff_cache/
 .venv/
 .streamlit/secrets.toml
+
+# Predictor: downloaded data, caches and trained models are rebuilt on demand
+/data/
+/models/

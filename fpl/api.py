@@ -153,6 +153,19 @@ class FPLClient:
         """Live/final points for every player in a gameweek."""
         return self._get(f"event/{gw}/live/")
 
+    # ---------- used by the predictor ----------
+    def fixtures(self) -> list[dict]:
+        """Every fixture this season (event, team_h, team_a, difficulty, finished)."""
+        return self._get("fixtures/")
+
+    def element_summary(self, element_id: int) -> dict:
+        """One player's per-fixture history this season and upcoming fixtures."""
+        return self._get(f"element-summary/{element_id}/")
+
+    def entry_transfers(self, entry_id: int) -> list[dict]:
+        """Every transfer a manager has made this season (with purchase prices)."""
+        return self._get(f"entry/{entry_id}/transfers/")
+
 
 def fetch_many(
     func: Callable[[Any], Any],

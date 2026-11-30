@@ -13,7 +13,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["fpl"]
+known-first-party = ["fpl", "predictor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
