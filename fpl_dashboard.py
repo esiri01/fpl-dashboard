@@ -14,7 +14,7 @@ import streamlit as st
 from fpl import config, data, metrics
 from fpl.api import FPLError, NotFound
 from fpl.ui import Context, e, html, inject_css
-from fpl.views import gameweek, manager, season
+from fpl.views import gameweek, manager, next_gw, season
 
 st.set_page_config(page_title="FPL League Dashboard", page_icon="🏆", layout="wide")
 inject_css()
@@ -112,10 +112,12 @@ with right:
         "</div>"
     )
 
-tab_gw, tab_season, tab_manager = st.tabs(["🗓️ Gameweek", "📈 Season", "👤 Manager"])
+tab_gw, tab_season, tab_manager, tab_next = st.tabs(["🗓️ Gameweek", "📈 Season", "👤 Manager", "🔮 Next GW"])
 with tab_gw:
     gameweek.render(ctx)
 with tab_season:
     season.render(ctx)
 with tab_manager:
     manager.render(ctx)
+with tab_next:
+    next_gw.render(ctx)
