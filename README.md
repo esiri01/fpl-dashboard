@@ -79,7 +79,8 @@ fpl/api.py            FPL API client: retries, timeouts, pagination, concurrent 
 fpl/data.py           Cached loaders (5 min while a GW is live, 24 h for finished GWs)
 fpl/metrics.py        All calculations as pure pandas functions (unit-tested)
 fpl/charts.py         Altair charts
-fpl/views/            One module per tab
+fpl/views/            One module per tab (next_gw.py shows the predictor's plan)
+predictor/            Weekly team predictor (see below)
 scripts/              Sample-data generator
 tests/                pytest suite (no network needed)
 ```
@@ -91,10 +92,79 @@ tests/                pytest suite (no network needed)
 - Requests run 8 at a time, with automatic retries on rate limits and server errors.
 - **↻ Refresh data** in the sidebar clears the cache.
 
+## 🔮 Weekly team predictor (Manager of the Week)
+
+`predictor/` is a separate engine that tells you, before each deadline, which transfers to make,
+who to start, who to captain, whether to play a chip, and **your chance of winning Manager of the Week**
+in your league. The dashboard's **🔮 Next GW** tab shows its latest plan.
+
+### How it works
+
+1. **Data**: five past seasons of gameweek data from
+   [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) for training, plus
+   this season live from the FPL API (player histories, fixtures, injuries, your squad, your rivals' teams).
+2. **Features**: recent form (last 3/5/10 games: points, minutes, xG, xA, defensive contributions, bonus),
+   team attack/defence form for both sides, home/away, double/blank gameweeks, price. Every feature for
+   gameweek *t* uses only data from before *t* (a test enforces this).
+3. **Two-stage model (LightGBM)**: first *will he play?* (0 / 1-59 / 60+ minutes), then *how many points if he
+   does?* Expected points combine the two. Real past errors are kept so each player gets a spread of
+   possible scores, not just an average.
+4. **Optimizer (integer programme, PuLP + HiGHS)**: picks transfers, XI, bench order and captain over the
+   next 3 gameweeks within every FPL rule (£ budget with real selling prices, 2/5/5/3, max 3 per club,
+   valid formations, -4 per extra transfer, banked free transfers, chips).
+5. **Manager-of-the-Week layer**: works out how many of your rivals own and captain each player,
+   builds "differential" variants of the best plan, then plays the gameweek 10,000 times for you and every
+   rival (with teammates' scores linked and real auto-subs) to estimate your chance of finishing first.
+
+Modes: `season` (most expected points), `motw` (highest chance of winning the week), and
+`balanced` (default: best chance of winning among plans within 2 points of the best expected score).
+
+### Run it
+
+```bash
+pip install -r requirements-ml.txt
+python -m predictor update-data          # download history (~30 MB, once)
+python -m predictor train                # ~1 minute
+python -m predictor recommend --entry YOUR_TEAM_ID
+```
+
+Your team ID is the number in `fantasy.premierleague.com/entry/<ID>/event/<GW>`.
+You can also set `FPL_ENTRY_ID` instead of passing `--entry`.
+Useful flags: `--mode season|balanced|motw`, `--horizon 3`, `--free-transfers N` (the estimate can be off
+after chips), `--max-hits 1`, `--league 799250`.
+
+It prints the plan and saves `recommendations/gwNN.json` (+ `latest.json`, read by the dashboard) and
+`predictions/gwNN.csv` (every player's minutes probabilities and expected points).
+
+Other commands:
+
+```bash
+python -m predictor backtest --season 2025-26   # walk-forward report -> reports/
+python -m predictor motw-backtest --entry ID    # this season: engine vs what you actually did
+```
+
+### Automate it
+
+`.github/workflows/weekly-plan.yml` runs daily and, when a deadline is within 36 hours, retrains, makes the
+plan and commits it (which also updates the dashboard tab). Add a repository **variable** `FPL_ENTRY_ID`
+(Settings → Secrets and variables → Actions → Variables). Optional: `FPL_LEAGUE_ID`, `PLAN_MODE`.
+You can also run it by hand from the Actions tab. If the FPL API refuses requests from GitHub's servers,
+run `recommend` on your own computer and commit `recommendations/latest.json`.
+
+### How good is it?
+
+See `reports/backtest_2025-26.md`. In short: the model beats a rolling-form baseline on every accuracy
+measure, and managing a whole past season with it (no chips) scores far more than the same optimizer fed
+rolling form. FPL is noisy: a good model tilts the odds, it doesn't guarantee weekly wins. The baseline
+chance of winning a week in a league of *N* is about 1/*N*.
+
+Known limits: rivals are simulated with last week's team (new picks are hidden until the deadline);
+free transfers are estimated; `motw-backtest` uses today's prices and no historical injury news.
+
 ## Tests
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -r requirements-ml.txt
 ruff check .
 pytest
 ```
