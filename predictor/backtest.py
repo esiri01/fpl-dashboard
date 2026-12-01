@@ -47,7 +47,8 @@ def player_gw(scored: pd.DataFrame) -> pd.DataFrame:
     return g.drop(columns="r5")
 
 
-SOURCES = {"model": "Our model", "fpl_xp": "FPL expected points (xP)", "rolling_5": "Rolling 5-GW average"}
+SOURCES = {"model": "Our model", "fpl_xp": "FPL xP (recorded after the GW, not a fair test)",
+           "rolling_5": "Rolling 5-GW average"}
 
 
 def prediction_metrics(pg: pd.DataFrame) -> pd.DataFrame:

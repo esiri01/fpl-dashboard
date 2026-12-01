@@ -76,8 +76,12 @@ def _md_table(df: pd.DataFrame, floatfmt: str = "{:.3f}") -> str:
 
 def backtest_markdown(season: str, metrics: pd.DataFrame, by_pos: pd.DataFrame, sims: pd.DataFrame,
                       charts: dict[str, str]) -> str:
-    totals = sims.groupby("source").agg(points=("points", "sum"), hits=("hits", "sum"),
-                                        transfers=("transfers", "sum")).reset_index()
+    from predictor.backtest import SOURCES
+
+    totals = (sims.groupby("source").agg(points=("points", "sum"), hits=("hits", "sum"),
+                                         transfers=("transfers", "sum"))
+              .reindex(["model", "rolling_5", "fpl_xp"]).dropna().reset_index())
+    totals["source"] = totals["source"].map(SOURCES)
     lines = [
         f"# Backtest — {season}",
         "",

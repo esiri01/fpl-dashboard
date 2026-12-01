@@ -153,10 +153,17 @@ run `recommend` on your own computer and commit `recommendations/latest.json`.
 
 ### How good is it?
 
-See `reports/backtest_2025-26.md`. In short: the model beats a rolling-form baseline on every accuracy
-measure, and managing a whole past season with it (no chips) scores far more than the same optimizer fed
-rolling form. FPL is noisy: a good model tilts the odds, it doesn't guarantee weekly wins. The baseline
-chance of winning a week in a league of *N* is about 1/*N*.
+Walk-forward backtests (`reports/backtest_2025-26.md`, `reports/backtest_2023-24.md`), retraining every
+4 gameweeks and using only pre-deadline data:
+
+| Season | Model MAE (players who played) | Rolling-form MAE | Season managed by the optimizer (no chips): model | … with rolling form |
+|---|---|---|---|---|
+| 2025-26 | 2.02 | 2.27 | **2,097 pts** | 1,739 pts |
+| 2023-24 | 1.98 | 2.19 | **2,122 pts** | 2,022 pts |
+
+The historical FPL `xP` column looks better, but it was recorded *after* each gameweek (it already knows
+who hauled), so it isn't a fair comparison. FPL is noisy: a good model tilts the odds, it doesn't
+guarantee weekly wins. The baseline chance of winning a week in a league of *N* is about 1/*N*.
 
 Known limits: rivals are simulated with last week's team (new picks are hidden until the deadline);
 free transfers are estimated; `motw-backtest` uses today's prices and no historical injury news.
